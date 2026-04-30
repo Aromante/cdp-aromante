@@ -1,0 +1,108 @@
+<div class="overview" *ngIf="!loading && stats; else loadingTpl">
+  <!-- Hero KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card kpi-primary">
+      <span class="kpi-value">{{ stats.totalPersons | number }}</span>
+      <span class="kpi-label">Golden Record</span>
+      <span class="kpi-sub">Personas únicas</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-value">{{ stats.customers | number }}</span>
+      <span class="kpi-label">Clientes</span>
+      <span class="kpi-sub">{{ pct(stats.customers, stats.totalPersons) }}%</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-value">{{ stats.subscribers | number }}</span>
+      <span class="kpi-label">Suscriptores</span>
+      <span class="kpi-sub">{{ pct(stats.subscribers, stats.totalPersons) }}%</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-value">{{ stats.leads | number }}</span>
+      <span class="kpi-label">Leads</span>
+      <span class="kpi-sub">{{ pct(stats.leads, stats.totalPersons) }}%</span>
+    </div>
+  </div>
+
+  <!-- Reach & Quality -->
+  <div class="section-grid">
+    <div class="card">
+      <h3>Alcance por canal</h3>
+      <div class="channel-list">
+        <div class="channel-row" *ngFor="let s of stats.sources">
+          <span class="channel-icon">{{ sourceIcon(s.source) }}</span>
+          <span class="channel-name">{{ sourceLabel(s.source) }}</span>
+          <span class="channel-count">{{ s.count | number }}</span>
+          <div class="channel-bar-wrap">
+            <div class="channel-bar" [style.width.%]="pct(s.count, stats.totalPersons)"></div>
+          </div>
+          <span class="channel-pct">{{ pct(s.count, stats.totalPersons) }}%</span>
+        </div>
+        <hr>
+        <div class="channel-row">
+          <span class="channel-icon">📱</span>
+          <span class="channel-name">WhatsApp</span>
+          <span class="channel-count">{{ stats.withWhatsapp | number }}</span>
+          <div class="channel-bar-wrap">
+            <div class="channel-bar bar-green" [style.width.%]="pct(stats.withWhatsapp, stats.totalPersons)"></div>
+          </div>
+          <span class="channel-pct">{{ pct(stats.withWhatsapp, stats.totalPersons) }}%</span>
+        </div>
+        <div class="channel-row">
+          <span class="channel-icon">📸</span>
+          <span class="channel-name">Instagram</span>
+          <span class="channel-count">{{ stats.withInstagram | number }}</span>
+          <div class="channel-bar-wrap">
+            <div class="channel-bar bar-purple" [style.width.%]="pct(stats.withInstagram, stats.totalPersons)"></div>
+          </div>
+          <span class="channel-pct">{{ pct(stats.withInstagram, stats.totalPersons) }}%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Lifecycle stages</h3>
+      <div class="stage-list">
+        <div class="stage-row" *ngFor="let s of stats.stages">
+          <span class="stage-name">{{ stageLabel(s.stage) }}</span>
+          <div class="stage-bar-wrap">
+            <div class="stage-bar" [ngClass]="'stage-' + s.stage"
+                 [style.width.%]="pct(s.count, stats.totalPersons)"></div>
+          </div>
+          <span class="stage-count">{{ s.count | number }}</span>
+          <span class="stage-pct">{{ pct(s.count, stats.totalPersons) }}%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Quality -->
+  <div class="section-grid single">
+    <div class="card">
+      <h3>Calidad de datos</h3>
+      <div class="quality-row">
+        <div class="quality-metric">
+          <span class="quality-value">{{ stats.avgQualityScore }}</span>
+          <span class="quality-label">Quality Score promedio</span>
+        </div>
+        <div class="quality-metric">
+          <span class="quality-value">{{ stats.suppressed | number }}</span>
+          <span class="quality-label">Suppressed (Klaviyo)</span>
+        </div>
+        <div class="quality-metric">
+          <span class="quality-value">{{ pct(stats.customers, stats.totalPersons) }}%</span>
+          <span class="quality-label">Tasa de conversión (lead → cliente)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ng-template #loadingTpl>
+  <div class="loading" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Cargando Golden Record...</p>
+  </div>
+  <div class="error" *ngIf="error">
+    <p>{{ error }}</p>
+  </div>
+</ng-template>

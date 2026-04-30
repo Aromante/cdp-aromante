@@ -1,0 +1,226 @@
+<div class="segments" *ngIf="!loading; else loadingTpl">
+  <!-- KPI row -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-value">{{ totalCustomers | number }}</span>
+      <span class="kpi-label">Clientes totales</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-value">{{ fmt(totalRevenue) }}</span>
+      <span class="kpi-label">Revenue lifetime</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-value">{{ fmt(totalRevenue / (totalCustomers || 1)) }}</span>
+      <span class="kpi-label">LTV promedio</span>
+    </div>
+  </div>
+
+  <!-- RFM GRID -->
+  <div class="card grid-card">
+    <div class="grid-header">
+      <div>
+        <h3>RFM Grid · {{ levelLabel() }}</h3>
+        <span class="grid-sub">Recency × Frequency+Monetary — {{ totalCustomers | number }} clientes · {{ fmt(totalRevenue) }} revenue</span>
+      </div>
+      <div class="granular-toggle">
+        <button class="toggle-btn" [disabled]="level >= 2" (click)="setLevel(level + 1)" title="Menos detalle">−</button>
+        <button class="toggle-btn" [disabled]="level <= 0" (click)="setLevel(level - 1)" title="Mas detalle">+</button>
+      </div>
+    </div>
+
+    <div class="rfm-container">
+      <div class="fm-axis-label">Frequency + Monetary score</div>
+
+      <div class="grid-with-axes">
+        <div class="fm-labels">
+          <span *ngFor="let fm of fmScores">{{ fmLabel(fm) }}</span>
+        </div>
+
+        <div class="rfm-grid" *ngIf="level === 0">
+          <ng-container *ngFor="let fm of fmScores">
+            <div *ngFor="let r of rScores"
+                 class="rfm-cell"
+                 [ngClass]="cellClass(r, fm)"
+                 [style.background]="getCellColor(r, fm)"
+                 (mouseenter)="hoveredCell = { r: r, fm: fm }"
+                 (mouseleave)="hoveredCell = null">
+              <div class="cell-code">{{ cellCode(r, fm) }}</div>
+              <div class="cell-segment">{{ segmentLabel(getSegmentForCell(r, fm)) }}</div>
+              <div class="cell-customers">{{ cellCustomers(r, fm) | number }}</div>
+              <div class="cell-pct-row">
+                <span class="cell-pct">{{ cellPct(r, fm) }}%</span>
+                <span class="cell-rev-pct">{{ cellRevPct(r, fm) }}% rev</span>
+              </div>
+
+              <div class="cell-tooltip" *ngIf="hoveredCell?.r === r && hoveredCell?.fm === fm">
+                <div class="tt-header">
+                  <strong>{{ cellCode(r, fm) }}</strong>
+                  <span>{{ segmentLabel(getSegmentForCell(r, fm)) }}</span>
+                </div>
+                <div class="tt-sub">{{ rLabel(r) }} · FM {{ fm }}</div>
+                <ng-container *ngIf="cellData(r, fm) as c">
+                  <div class="tt-row"><span>Clientes</span><b>{{ c.customers | number }} ({{ cellPct(r, fm) }}%)</b></div>
+                  <div class="tt-row"><span>Revenue</span><b>{{ fmt(c.total_revenue) }} ({{ cellRevPct(r, fm) }}%)</b></div>
+                  <div class="tt-row"><span>Avg spent</span><b>{{ fmt(c.avg_spent) }}</b></div>
+                  <div class="tt-row"><span>Avg orders</span><b>{{ c.avg_orders }}</b></div>
+                  <div class="tt-row"><span>Avg dias</span><b>{{ c.avg_days_since_last }}d</b></div>
+                </ng-container>
+                <div class="tt-empty" *ngIf="!cellData(r, fm)">Sin clientes</div>
+              </div>
+            </div>
+          </ng-container>
+        </div>
+
+        <div class="rfm-grid merged" #mergedGrid *ngIf="level === 1">
+          <div *ngFor="let seg of segmentOrder"
+               class="rfm-cell merged-cell"
+               [attr.data-segment]="seg"
+               [ngClass]="'cell-' + seg
+                 + (hoveredSegment === seg ? ' highlighted' : '')
+                 + (isSegmentDimmed(seg) ? ' dimmed' : '')
+                 + (isSegmentTarget(seg) ? ' target-glow' : '')"
+               [style.background]="segmentColor(seg)"
+               [ngStyle]="regionStyle(seg)"
+               (mouseenter)="onSegmentEnter(seg)"
+               (mouseleave)="onSegmentLeave()">
+            <div class="cell-segment">{{ segmentLabel(seg) }}</div>
+            <ng-container *ngIf="segmentTotals(seg) as s">
+              <div class="cell-customers">{{ s.customers | number }}<span class="cell-pct-inline">({{ s.pct }}%)</span></div>
+            </ng-container>
+
+            <div class="cell-tooltip" *ngIf="hoveredSegment === seg">
+              <div class="tt-header">
+                <strong>{{ segmentLabel(seg) }}</strong>
+              </div>
+              <div class="tt-sub">{{ segmentMeta[seg]?.description }}</div>
+              <ng-container *ngIf="segmentTotals(seg) as s">
+                <div class="tt-row"><span>Clientes</span><b>{{ s.customers | number }} ({{ s.pct }}%)</b></div>
+                <div class="tt-row"><span>Revenue</span><b>{{ fmt(s.total_revenue) }} ({{ segmentRevPct(seg) }}%)</b></div>
+                <div class="tt-row"><span>Avg spent</span><b>{{ fmt(s.avg_spent) }}</b></div>
+                <div class="tt-row"><span>Avg orders</span><b>{{ s.avg_orders }}</b></div>
+                <div class="tt-row"><span>Avg dias</span><b>{{ s.avg_days_since_last }}d</b></div>
+              </ng-container>
+              <div class="tt-movement" *ngIf="getMovementTarget(seg)">
+                Objetivo → <strong>{{ segmentLabel(getMovementTarget(seg)!) }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- SVG arrow at shared edge -->
+          <svg *ngIf="arrowDef" class="arrow-overlay">
+            <defs>
+              <marker id="rfm-arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                <polygon points="0 0, 8 3, 0 6" fill="#fff" />
+              </marker>
+            </defs>
+            <line
+              [attr.x1]="arrowDef.x1" [attr.y1]="arrowDef.y1"
+              [attr.x2]="arrowDef.x2" [attr.y2]="arrowDef.y2"
+              stroke="#fff" stroke-width="2.5"
+              marker-end="url(#rfm-arrowhead)" opacity="0.95" />
+          </svg>
+        </div>
+
+        <div class="rfm-grid macro" *ngIf="level === 2">
+          <div *ngFor="let g of macroGroups"
+               class="rfm-cell merged-cell macro-cell"
+               [ngClass]="'macro-' + g.id + (hoveredMacro === g.id ? ' highlighted' : '')"
+               [style.background]="g.color"
+               [ngStyle]="macroRegionStyle(g.id)"
+               (mouseenter)="hoveredMacro = g.id"
+               (mouseleave)="hoveredMacro = null">
+            <div class="cell-segment">{{ g.label }}</div>
+            <ng-container *ngIf="macroTotals(g.id) as t">
+              <div class="cell-customers">{{ t.customers | number }}</div>
+              <div class="cell-pct-row">
+                <span class="cell-pct">{{ t.pct }}%</span>
+                <span class="cell-rev-pct">{{ macroRevPct(g.id) }}% rev</span>
+              </div>
+            </ng-container>
+
+            <div class="cell-tooltip" *ngIf="hoveredMacro === g.id">
+              <div class="tt-header"><strong>{{ g.label }}</strong></div>
+              <div class="tt-sub">{{ g.description }}</div>
+              <ng-container *ngIf="macroTotals(g.id) as t">
+                <div class="tt-row"><span>Clientes</span><b>{{ t.customers | number }} ({{ t.pct }}%)</b></div>
+                <div class="tt-row"><span>Revenue</span><b>{{ fmt(t.total_revenue) }} ({{ macroRevPct(g.id) }}%)</b></div>
+                <div class="tt-row"><span>Avg spent</span><b>{{ fmt(t.avg_spent) }}</b></div>
+                <div class="tt-row"><span>Avg orders</span><b>{{ t.avg_orders }}</b></div>
+                <div class="tt-row"><span>Avg dias</span><b>{{ t.avg_days_since_last }}d</b></div>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="r-labels">
+        <span *ngFor="let r of rScores">
+          <span class="r-num">{{ r }}</span>
+          <span class="r-desc">{{ rLabel(r) }}</span>
+        </span>
+      </div>
+      <div class="r-axis-label">Recency score (dias desde ultima compra)</div>
+    </div>
+  </div>
+
+  <!-- Segment summary table -->
+  <div class="card">
+    <h3>Resumen por segmento</h3>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Segmento</th>
+          <th>Clientes</th>
+          <th>% Clientes</th>
+          <th>Revenue total</th>
+          <th>% Revenue</th>
+          <th>Avg Spent</th>
+          <th>Avg Orders</th>
+          <th>Avg dias sin comprar</th>
+          <th>Accion sugerida</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let s of summary">
+          <tr class="seg-row"
+              (click)="toggleExpand(s.segment)"
+              [class.row-expanded]="expandedSegment === s.segment">
+            <td>
+              <span class="expand-icon" [class.open]="expandedSegment === s.segment">▸</span>
+              <span class="seg-dot" [style.background]="segmentColor(s.segment)"></span>
+              <strong>{{ segmentLabel(s.segment) }}</strong>
+            </td>
+            <td>{{ s.customers | number }}</td>
+            <td>{{ s.pct }}%</td>
+            <td>{{ fmt(s.total_revenue) }}</td>
+            <td><strong>{{ segmentRevPct(s.segment) }}%</strong></td>
+            <td>{{ fmt(s.avg_spent) }}</td>
+            <td>{{ s.avg_orders }}</td>
+            <td>{{ s.avg_days_since_last }}d</td>
+            <td class="action-cell">{{ segmentMeta[s.segment]?.action }}</td>
+          </tr>
+          <ng-container *ngIf="expandedSegment === s.segment">
+            <tr class="cell-row" *ngFor="let c of cellsForSegment(s.segment)">
+              <td class="cell-code-cell">
+                <span class="cell-code-pill" [style.background]="segmentColor(s.segment)">{{ cellCode(c.r, c.fm) }}</span>
+                <span class="cell-sub">{{ rLabel(c.r) }}</span>
+              </td>
+              <td>{{ c.customers | number }}</td>
+              <td>{{ (c.customers / totalCustomers) * 100 | number:'1.1-1' }}%</td>
+              <td>{{ fmt(c.total_revenue) }}</td>
+              <td><strong>{{ (c.total_revenue / totalRevenue) * 100 | number:'1.1-1' }}%</strong></td>
+              <td>{{ fmt(c.avg_spent) }}</td>
+              <td>{{ c.avg_orders }}</td>
+              <td>{{ c.avg_days_since_last }}d</td>
+              <td></td>
+            </tr>
+          </ng-container>
+        </ng-container>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<ng-template #loadingTpl>
+  <div class="loading"><div class="spinner"></div><p>Cargando segmentos...</p></div>
+</ng-template>

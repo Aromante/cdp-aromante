@@ -1,0 +1,254 @@
+<div class="rce" *ngIf="!loading; else loadingTpl">
+  <!-- KPI row -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-value">{{ totalProfiles | number }}</span>
+      <span class="kpi-label">Perfiles activos</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-value">{{ totalCustomers | number }}</span>
+      <span class="kpi-label">Clientes</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-value">{{ totalNonCustomers | number }}</span>
+      <span class="kpi-label">Leads</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-value">{{ data.length ? data[0].date : '' }}</span>
+      <span class="kpi-label">Ultimo snapshot</span>
+    </div>
+  </div>
+
+  <!-- RCE GRID -->
+  <div class="card grid-card">
+    <div class="grid-header">
+      <div>
+        <h3>RCE Grid · {{ levelLabel() }}</h3>
+        <span class="grid-sub">Recency × Engagement × Cliente — {{ totalProfiles | number }} perfiles activos</span>
+      </div>
+      <div class="grid-controls">
+        <div class="granular-toggle">
+          <button class="toggle-btn" [disabled]="level >= 1" (click)="setLevel(1)" title="Menos detalle">−</button>
+          <button class="toggle-btn" [disabled]="level <= 0" (click)="setLevel(0)" title="Mas detalle">+</button>
+        </div>
+        <div class="grid-legend">
+          <span class="legend-arrow">→ Derecha = mas reciente</span>
+          <span class="legend-arrow">↑ Arriba = mas engagement</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="rce-container">
+      <!-- ========== LEVEL 1: 6 segments (merged) ========== -->
+      <div class="grid-with-axes" *ngIf="level === 1">
+        <div class="engagement-labels">
+          <div class="eng-group" *ngFor="let g of rowGroupLabels">
+            <span class="eng-main">{{ g.label }}</span>
+            <span class="eng-sub">{{ g.sub }}</span>
+          </div>
+        </div>
+
+        <div class="type-labels">
+          <span *ngFor="let tl of typeLabels" class="type-label">{{ tl.label }}</span>
+        </div>
+
+        <div class="seg-grid" #segGrid>
+          <div *ngFor="let seg of segmentOrder"
+               class="rce-cell seg-cell"
+               [attr.data-seg]="seg"
+               [ngClass]="{
+                 highlighted: hoveredSeg === seg,
+                 dimmed: isSegDimmed(seg),
+                 'target-glow': isSegTarget(seg)
+               }"
+               [style.background]="segmentMeta[seg].color"
+               [ngStyle]="segRegionStyle(seg)"
+               (mouseenter)="onSegEnter(seg)"
+               (mouseleave)="onSegLeave()">
+            <div class="cell-segment">{{ segmentMeta[seg].label }}</div>
+            <div class="cell-count">{{ fmtNum(segProfiles(seg)) }}<span class="cell-pct-inline">({{ segPct(seg) }}%)</span></div>
+
+            <div class="cell-tooltip" *ngIf="hoveredSeg === seg">
+              <div class="tt-header"><strong>{{ segmentMeta[seg].label }}</strong></div>
+              <div class="tt-sub">{{ segmentMeta[seg].description }}</div>
+              <div class="tt-row"><span>Perfiles</span><b>{{ segProfiles(seg) | number }}</b></div>
+              <div class="tt-row"><span>% del total</span><b>{{ segPct(seg) }}%</b></div>
+              <ng-container *ngIf="getSegment(seg) as s">
+                <div class="tt-row"><span>Clientes</span><b>{{ s.customer_count | number }}</b></div>
+                <div class="tt-row"><span>Leads</span><b>{{ s.non_customer_count | number }}</b></div>
+              </ng-container>
+              <div class="tt-action">
+                <span class="tt-action-label">Accion:</span>
+                {{ segmentMeta[seg].action }}
+              </div>
+              <div class="tt-movement" *ngIf="getSegMovementTarget(seg)">
+                Objetivo → <strong>{{ segmentMeta[getSegMovementTarget(seg)!].label }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <svg class="arrow-overlay">
+            <defs>
+              <marker id="rce-seg-arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                <polygon points="0 0, 8 3, 0 6" fill="#fff" />
+              </marker>
+            </defs>
+            <line *ngIf="arrowDef"
+              [attr.x1]="arrowDef.x1" [attr.y1]="arrowDef.y1"
+              [attr.x2]="arrowDef.x2" [attr.y2]="arrowDef.y2"
+              stroke="#fff" stroke-width="2.5"
+              marker-end="url(#rce-seg-arrowhead)" opacity="0.95" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- ========== LEVEL 0: 12 cells ========== -->
+      <div class="grid-with-axes" *ngIf="level === 0">
+        <div class="engagement-labels">
+          <div class="eng-group" *ngFor="let g of rowGroupLabels">
+            <span class="eng-main">{{ g.label }}</span>
+            <span class="eng-sub">{{ g.sub }}</span>
+          </div>
+        </div>
+
+        <div class="type-labels">
+          <span *ngFor="let tl of typeLabels" class="type-label">{{ tl.label }}</span>
+        </div>
+
+        <div class="rce-grid" #rceGrid>
+          <div *ngFor="let cell of cells"
+               class="rce-cell"
+               [attr.data-cell]="cellId(cell)"
+               [ngClass]="{
+                 highlighted: hoveredCell === cellId(cell),
+                 'light-bg': isLightBg(cell),
+                 dimmed: isCellDimmed(cell),
+                 'target-glow': isCellTarget(cell)
+               }"
+               [style.background]="cell.color"
+               [style.grid-row]="cell.gridRow"
+               [style.grid-column]="cell.gridCol"
+               (mouseenter)="onCellEnter(cell)"
+               (mouseleave)="onCellLeave()">
+
+            <div class="cell-top">
+              <span class="cell-segment">{{ cell.label }}</span>
+              <span class="cell-type-badge" [ngClass]="cell.type">{{ typeLabel(cell) }}</span>
+            </div>
+
+            <div class="cell-count">{{ fmtNum(cellCount(cell)) }}<span class="cell-pct-inline">({{ cellPct(cell) }}%)</span></div>
+
+            <div class="cell-tooltip" *ngIf="hoveredCell === cellId(cell)">
+              <div class="tt-header">
+                <strong>{{ cell.label }}</strong>
+                <span class="tt-badge" [ngClass]="cell.type">{{ typeLabel(cell) }}</span>
+              </div>
+              <div class="tt-sub">{{ cell.description }}</div>
+              <div class="tt-row"><span>Perfiles</span><b>{{ cellCount(cell) | number }}</b></div>
+              <div class="tt-row"><span>% del total</span><b>{{ cellPct(cell) }}%</b></div>
+              <div class="tt-row"><span>% de {{ cell.type === 'customer' ? 'clientes' : 'leads' }}</span><b>{{ cellPctOfType(cell) }}%</b></div>
+              <div class="tt-action">
+                <span class="tt-action-label">Accion:</span>
+                {{ cell.action }}
+              </div>
+              <div class="tt-movement" *ngIf="getMovementTarget(cellId(cell))">
+                Objetivo → <strong>{{ getMovementTargetLabel(cellId(cell)) }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <svg class="arrow-overlay">
+            <defs>
+              <marker id="rce-arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                <polygon points="0 0, 8 3, 0 6" fill="#fff" />
+              </marker>
+            </defs>
+            <line *ngIf="arrowDef"
+              [attr.x1]="arrowDef.x1" [attr.y1]="arrowDef.y1"
+              [attr.x2]="arrowDef.x2" [attr.y2]="arrowDef.y2"
+              stroke="#fff" stroke-width="2.5"
+              marker-end="url(#rce-arrowhead)" opacity="0.95" />
+          </svg>
+
+          <div class="grid-divider divider-1"></div>
+        </div>
+      </div>
+
+      <!-- Column labels -->
+      <div class="col-labels">
+        <span *ngFor="let cl of colLabels" class="col-label-item">
+          <span class="cl-main">{{ cl.label }}</span>
+          <span class="cl-sub">{{ cl.sub }}</span>
+        </span>
+      </div>
+      <div class="r-axis-label">Recency (dias desde ultimo open)</div>
+    </div>
+  </div>
+
+  <!-- Summary table -->
+  <div class="card">
+    <h3>Resumen por segmento</h3>
+    <table class="data-table" *ngIf="level === 0">
+      <thead>
+        <tr>
+          <th>Segmento</th>
+          <th>Tipo</th>
+          <th>Perfiles</th>
+          <th>% Total</th>
+          <th>% de tipo</th>
+          <th>Accion sugerida</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let cell of cells"
+            class="seg-row"
+            [class.row-hovered]="hoveredCell === cellId(cell)"
+            (mouseenter)="onCellEnter(cell)"
+            (mouseleave)="onCellLeave()">
+          <td>
+            <span class="seg-dot" [style.background]="cell.color"></span>
+            <strong>{{ cell.label }}</strong>
+          </td>
+          <td><span class="table-badge" [ngClass]="cell.type">{{ typeLabel(cell) }}</span></td>
+          <td>{{ cellCount(cell) | number }}</td>
+          <td>{{ cellPct(cell) }}%</td>
+          <td><strong>{{ cellPctOfType(cell) }}%</strong></td>
+          <td class="action-cell">{{ cell.action }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <table class="data-table" *ngIf="level === 1">
+      <thead>
+        <tr>
+          <th>Segmento</th>
+          <th>Perfiles</th>
+          <th>% Total</th>
+          <th>Clientes</th>
+          <th>Leads</th>
+          <th>Accion sugerida</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let seg of segmentOrder"
+            class="seg-row"
+            [class.row-hovered]="hoveredSeg === seg"
+            (mouseenter)="onSegEnter(seg)"
+            (mouseleave)="onSegLeave()">
+          <td>
+            <span class="seg-dot" [style.background]="segmentMeta[seg].color"></span>
+            <strong>{{ segmentMeta[seg].label }}</strong>
+          </td>
+          <td>{{ segProfiles(seg) | number }}</td>
+          <td>{{ segPct(seg) }}%</td>
+          <td>{{ getSegment(seg)?.customer_count | number }}</td>
+          <td>{{ getSegment(seg)?.non_customer_count | number }}</td>
+          <td class="action-cell">{{ segmentMeta[seg].action }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<ng-template #loadingTpl>
+  <div class="loading"><div class="spinner"></div><p>Cargando RCE...</p></div>
+</ng-template>
