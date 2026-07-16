@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef, ElementRef, ViewChild, AfterViewChecked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CdpService } from '../../core/services/cdp.service';
-import { RfmCell, RfmSummary } from '../../core/models/cdp.types';
+import { RfmCell, RfmSummary, RfmPersonRow } from '../../core/models/cdp.types';
 
 interface SegmentMeta {
   label: string;
@@ -365,5 +365,99 @@ export class SegmentsComponent implements OnInit, AfterViewChecked {
 
   cellCode(r: number, fm: number): string {
     return this.fmLabel(fm) + r;
+  }
+
+  // CSV Download
+  downloadingSegment: string | null = null;
+  downloadError: string | null = null;
+
+  private buildCsv(rows: RfmPersonRow[]): string {
+    const headers = ['email','phone','whatsapp','first_name','last_name','orders','total_spent','aov','last_order','days_since_last','clv','churn_prob','r_score','fm_score','segment'];
+    const csvRows = rows.map(r => [
+      r.canonical_email ?? '',
+      r.canonical_phone ?? '',
+      r.wa_phone ?? '',
+      r.first_name ?? '',
+      r.last_name ?? '',
+      r.lifetime_orders,
+      r.lifetime_spent,
+      r.avg_order_value ?? '',
+      r.last_order_date ?? '',
+      r.days_since_last_order ?? '',
+      r.klaviyo_total_clv ?? '',
+      r.klaviyo_churn_probability ?? '',
+      r.rfm_r_score,
+      r.rfm_fm_score,
+      r.rfm_segment
+    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+    return [headers.join(','), ...csvRows].join('\n');
+  }
+
+  private triggerDownload(csv: string, filename: string) {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  async downloadSegmentCsv(segment: string) {
+    this.downloadingSegment = segment;
+    this.downloadError = null;
+    try {
+      const rows = await this.cdp.getRfmSegmentPersons(segment);
+      if (!rows.length) {
+        this.downloadError = `Sin datos para segmento "${segment}"`;
+        return;
+      }
+      this.triggerDownload(
+        this.buildCsv(rows),
+        `rfm_${segment}_${new Date().toISOString().slice(0, 10)}.csv`
+      );
+    } catch (e: any) {
+      console.error('CSV download error:', e);
+      this.downloadError = e?.message ?? 'Error al descargar CSV';
+    } finally {
+      this.downloadingSegment = null;
+      this.cdr.detectChanges();
+    }
+  }
+
+  async downloadAllCsv() {
+    this.downloadingSegment = '__all__';
+    this.downloadError = null;
+    try {
+      const allRows: RfmPersonRow[] = [];
+      for (const seg of this.segmentOrder) {
+        const rows = await this.cdp.getRfmSegmentPersons(seg);
+        allRows.push(...rows);
+      }
+      if (!allRows.length) {
+        this.downloadError = 'Sin datos para exportar';
+        return;
+      }
+      // Deduplicate by email in case same person appears in multiple segments
+      const seen = new Set<string>();
+      const unique = allRows.filter(r => {
+        const key = r.canonical_email ?? r.canonical_phone ?? Math.random().toString();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      this.triggerDownload(
+        this.buildCsv(unique),
+        `rfm_all_${new Date().toISOString().slice(0, 10)}.csv`
+      );
+    } catch (e: any) {
+      console.error('CSV download all error:', e);
+      this.downloadError = e?.message ?? 'Error al descargar CSV';
+    } finally {
+      this.downloadingSegment = null;
+      this.cdr.detectChanges();
+    }
   }
 }

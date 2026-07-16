@@ -22,9 +22,30 @@
         <h3>RFM Grid · {{ levelLabel() }}</h3>
         <span class="grid-sub">Recency × Frequency+Monetary — {{ totalCustomers | number }} clientes · {{ fmt(totalRevenue) }} revenue</span>
       </div>
-      <div class="granular-toggle">
-        <button class="toggle-btn" [disabled]="level >= 2" (click)="setLevel(level + 1)" title="Menos detalle">−</button>
-        <button class="toggle-btn" [disabled]="level <= 0" (click)="setLevel(level - 1)" title="Mas detalle">+</button>
+      <div class="grid-header-right">
+        <div class="export-group">
+          <span class="export-label">Exportar CSV</span>
+          <div class="export-buttons">
+            <button *ngFor="let s of summary"
+                    class="export-seg-btn"
+                    [style.background]="segmentColor(s.segment)"
+                    (click)="downloadSegmentCsv(s.segment)"
+                    [disabled]="downloadingSegment !== null"
+                    [title]="segmentLabel(s.segment) + ' — ' + (s.customers | number) + ' clientes'">
+              {{ downloadingSegment === s.segment ? '…' : segmentLabel(s.segment) }}
+            </button>
+            <button class="export-all-btn"
+                    (click)="downloadAllCsv()"
+                    [disabled]="downloadingSegment !== null">
+              {{ downloadingSegment === '__all__' ? 'Descargando…' : 'Todos' }}
+            </button>
+          </div>
+          <span class="download-error" *ngIf="downloadError">{{ downloadError }}</span>
+        </div>
+        <div class="granular-toggle">
+          <button class="toggle-btn" [disabled]="level >= 2" (click)="setLevel(level + 1)" title="Menos detalle">−</button>
+          <button class="toggle-btn" [disabled]="level <= 0" (click)="setLevel(level - 1)" title="Mas detalle">+</button>
+        </div>
       </div>
     </div>
 
@@ -178,6 +199,7 @@
           <th>Avg Orders</th>
           <th>Avg dias sin comprar</th>
           <th>Accion sugerida</th>
+          <th></th>
         </tr>
       </thead>
       <tbody>
@@ -198,6 +220,11 @@
             <td>{{ s.avg_orders }}</td>
             <td>{{ s.avg_days_since_last }}d</td>
             <td class="action-cell">{{ segmentMeta[s.segment]?.action }}</td>
+            <td>
+              <button class="download-btn" (click)="downloadSegmentCsv(s.segment); $event.stopPropagation()" [disabled]="downloadingSegment === s.segment">
+                {{ downloadingSegment === s.segment ? '...' : 'CSV' }}
+              </button>
+            </td>
           </tr>
           <ng-container *ngIf="expandedSegment === s.segment">
             <tr class="cell-row" *ngFor="let c of cellsForSegment(s.segment)">
@@ -212,6 +239,7 @@
               <td>{{ fmt(c.avg_spent) }}</td>
               <td>{{ c.avg_orders }}</td>
               <td>{{ c.avg_days_since_last }}d</td>
+              <td></td>
               <td></td>
             </tr>
           </ng-container>

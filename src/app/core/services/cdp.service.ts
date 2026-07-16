@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { SupabaseService } from './supabase.service';
-import { CrmPerson, OverviewStats, SegmentSummary, CustomerMonthly, RfmCell, RfmSummary, CohortRow, CohortActives, RceSnapshot } from '../models/cdp.types';
+import { CrmPerson, OverviewStats, SegmentSummary, CustomerMonthly, RfmCell, RfmSummary, CohortRow, CohortActives, RceSnapshot, RfmPersonRow } from '../models/cdp.types';
 
 @Injectable({ providedIn: 'root' })
 export class CdpService {
@@ -71,5 +71,11 @@ export class CdpService {
 
   async getAudienceWhatsapp(limit = 1000): Promise<CrmPerson[]> {
     return this.sb.selectWithFilter<CrmPerson>('crm_audience_whatsapp', '*', q => q.limit(limit));
+  }
+
+  async getRfmSegmentPersons(segment: string): Promise<RfmPersonRow[]> {
+    const columns = 'canonical_email,canonical_phone,wa_phone,first_name,last_name,lifetime_orders,lifetime_spent,avg_order_value,last_order_date,days_since_last_order,klaviyo_total_clv,klaviyo_churn_probability,rfm_r_score,rfm_fm_score,rfm_segment';
+    return this.sb.selectWithFilter<RfmPersonRow>('crm_persons', columns,
+      q => q.eq('rfm_segment', segment).eq('is_customer', true).order('lifetime_spent', { ascending: false }).limit(50000));
   }
 }
