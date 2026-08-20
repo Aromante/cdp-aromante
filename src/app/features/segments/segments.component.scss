@@ -25,30 +25,6 @@
   display: flex; flex-direction: column; align-items: flex-end; gap: 0.75rem;
 }
 
-.export-group {
-  display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem;
-}
-.export-label {
-  font-size: 0.7rem; color: #6c6c88; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase;
-}
-.export-buttons {
-  display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 520px;
-}
-.export-seg-btn {
-  border: none; border-radius: 5px; color: #fff; font-size: 0.68rem; font-weight: 600;
-  padding: 0.2rem 0.55rem; cursor: pointer; opacity: 0.85;
-  transition: opacity 0.15s, transform 0.1s;
-  white-space: nowrap;
-  &:hover:not(:disabled) { opacity: 1; transform: translateY(-1px); }
-  &:disabled { opacity: 0.4; cursor: wait; }
-}
-.export-all-btn {
-  background: #6c4ab6; border: none; border-radius: 5px; color: #fff;
-  font-size: 0.68rem; font-weight: 700; padding: 0.2rem 0.7rem; cursor: pointer;
-  transition: background 0.15s;
-  &:hover:not(:disabled) { background: #7c5ac6; }
-  &:disabled { opacity: 0.4; cursor: wait; }
-}
 
 .granular-toggle {
   display: inline-flex; gap: 0; border: 1px solid #2a2a3e; border-radius: 8px; overflow: hidden;

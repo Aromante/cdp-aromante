@@ -23,25 +23,7 @@
         <span class="grid-sub">Recency × Frequency+Monetary — {{ totalCustomers | number }} clientes · {{ fmt(totalRevenue) }} revenue</span>
       </div>
       <div class="grid-header-right">
-        <div class="export-group">
-          <span class="export-label">Exportar CSV</span>
-          <div class="export-buttons">
-            <button *ngFor="let s of summary"
-                    class="export-seg-btn"
-                    [style.background]="segmentColor(s.segment)"
-                    (click)="downloadSegmentCsv(s.segment)"
-                    [disabled]="downloadingSegment !== null"
-                    [title]="segmentLabel(s.segment) + ' — ' + (s.customers | number) + ' clientes'">
-              {{ downloadingSegment === s.segment ? '…' : segmentLabel(s.segment) }}
-            </button>
-            <button class="export-all-btn"
-                    (click)="downloadAllCsv()"
-                    [disabled]="downloadingSegment !== null">
-              {{ downloadingSegment === '__all__' ? 'Descargando…' : 'Todos' }}
-            </button>
-          </div>
-          <span class="download-error" *ngIf="downloadError">{{ downloadError }}</span>
-        </div>
+
         <div class="granular-toggle">
           <button class="toggle-btn" [disabled]="level >= 2" (click)="setLevel(level + 1)" title="Menos detalle">−</button>
           <button class="toggle-btn" [disabled]="level <= 0" (click)="setLevel(level - 1)" title="Mas detalle">+</button>

@@ -102,6 +102,24 @@ export interface RceSnapshot {
   pct_of_total: number;
 }
 
+export interface RfmPersonRow {
+  canonical_email: string | null;
+  canonical_phone: string | null;
+  wa_phone: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  lifetime_orders: number;
+  lifetime_spent: number;
+  avg_order_value: number | null;
+  last_order_date: string | null;
+  days_since_last_order: number | null;
+  klaviyo_total_clv: number | null;
+  klaviyo_churn_probability: number | null;
+  rfm_r_score: number;
+  rfm_fm_score: number;
+  rfm_segment: string;
+}
+
 export interface OverviewStats {
   totalPersons: number;
   customers: number;
