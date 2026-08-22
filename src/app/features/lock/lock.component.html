@@ -1,0 +1,41 @@
+<div class="lock-screen" [class.shake]="error">
+  <div class="lock-card">
+    <div class="lock-icon">◆</div>
+    <h2>{{ zoneLabels[zone] }}</h2>
+    <p class="lock-hint">{{ isPin ? 'Ingresa el PIN' : 'Ingresa la contraseña' }}</p>
+
+    <!-- PIN mode -->
+    <div class="pin-display" *ngIf="isPin">
+      <span *ngFor="let d of [0,1,2,3]; let i = index"
+            class="pin-dot"
+            [class.filled]="input.length > i">
+      </span>
+    </div>
+
+    <div class="pin-pad" *ngIf="isPin">
+      <button *ngFor="let d of ['1','2','3','4','5','6','7','8','9','','0','⌫']"
+              class="pin-key"
+              [class.empty]="d === ''"
+              [disabled]="d === ''"
+              (click)="d === '⌫' ? onPinBackspace() : onPinKey(d)">
+        {{ d }}
+      </button>
+    </div>
+
+    <!-- Password mode -->
+    <form *ngIf="!isPin" (ngSubmit)="submit()" class="pass-form">
+      <input type="password"
+             [(ngModel)]="input"
+             name="pass"
+             class="pass-input"
+             placeholder="Contraseña"
+             autocomplete="off"
+             autofocus />
+      <button type="submit" class="pass-btn">Entrar</button>
+    </form>
+
+    <button *ngIf="isPin && input.length > 0" class="pin-submit" (click)="submit()">Entrar</button>
+
+    <p class="lock-error" *ngIf="error">Incorrecto</p>
+  </div>
+</div>

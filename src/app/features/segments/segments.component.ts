@@ -31,12 +31,14 @@ export class SegmentsComponent implements OnInit, AfterViewChecked {
   loading = true;
   totalCustomers = 0;
   totalRevenue = 0;
+  totalOrders = 0;
   hoveredSegment: string | null = null;
   hoveredCell: { r: number; fm: number } | null = null;
   hoveredMacro: string | null = null;
   expandedSegment: string | null = null;
   // 0 = granular (25 cells), 1 = segments (10), 2 = macro (3)
   level: 0 | 1 | 2 = 0;
+  metric: 'revenue' | 'orders' = 'revenue';
   arrowDef: ArrowDef | null = null;
   private needsArrowRecalc = false;
 
@@ -112,6 +114,7 @@ export class SegmentsComponent implements OnInit, AfterViewChecked {
       this.summary = summary.map(s => ({ ...s, customers: Number(s.customers), pct: Number(s.pct), total_revenue: Number(s.total_revenue), avg_spent: Number(s.avg_spent), avg_orders: Number(s.avg_orders), avg_days_since_last: Number(s.avg_days_since_last) }));
       this.totalCustomers = this.summary.reduce((a, s) => a + s.customers, 0);
       this.totalRevenue = this.summary.reduce((a, s) => a + s.total_revenue, 0);
+      this.totalOrders = this.summary.reduce((a, s) => a + Math.round(s.customers * s.avg_orders), 0);
     })
     .catch(e => console.error('RFM error:', e))
     .finally(() => { this.loading = false; this.cdr.detectChanges(); });
@@ -316,10 +319,40 @@ export class SegmentsComponent implements OnInit, AfterViewChecked {
     return ((cell.total_revenue / this.totalRevenue) * 100).toFixed(1);
   }
 
+  cellOrders(r: number, fm: number): number {
+    const cell = this.getCell(r, fm);
+    if (!cell) return 0;
+    return Math.round(cell.customers * cell.avg_orders);
+  }
+
+  cellOrdersPct(r: number, fm: number): string {
+    if (!this.totalOrders) return '0';
+    return ((this.cellOrders(r, fm) / this.totalOrders) * 100).toFixed(1);
+  }
+
+  cellMetricPct(r: number, fm: number): string {
+    return this.metric === 'revenue' ? this.cellRevPct(r, fm) : this.cellOrdersPct(r, fm);
+  }
+
   segmentRevPct(seg: string): string {
     const s = this.summary.find(x => x.segment === seg);
     if (!s || !this.totalRevenue) return '0';
     return ((s.total_revenue / this.totalRevenue) * 100).toFixed(1);
+  }
+
+  segmentOrders(seg: string): number {
+    const s = this.summary.find(x => x.segment === seg);
+    if (!s) return 0;
+    return Math.round(s.customers * s.avg_orders);
+  }
+
+  segmentOrdersPct(seg: string): string {
+    if (!this.totalOrders) return '0';
+    return ((this.segmentOrders(seg) / this.totalOrders) * 100).toFixed(1);
+  }
+
+  segmentMetricPct(seg: string): string {
+    return this.metric === 'revenue' ? this.segmentRevPct(seg) : this.segmentOrdersPct(seg);
   }
 
   macroRevPct(id: string): string {
@@ -329,6 +362,23 @@ export class SegmentsComponent implements OnInit, AfterViewChecked {
       .filter(s => macro.segments.includes(s.segment))
       .reduce((a, s) => a + s.total_revenue, 0);
     return ((rev / this.totalRevenue) * 100).toFixed(1);
+  }
+
+  macroOrdersPct(id: string): string {
+    const macro = this.macroGroups.find(m => m.id === id);
+    if (!macro || !this.totalOrders) return '0';
+    const orders = this.summary
+      .filter(s => macro.segments.includes(s.segment))
+      .reduce((a, s) => a + Math.round(s.customers * s.avg_orders), 0);
+    return ((orders / this.totalOrders) * 100).toFixed(1);
+  }
+
+  macroMetricPct(id: string): string {
+    return this.metric === 'revenue' ? this.macroRevPct(id) : this.macroOrdersPct(id);
+  }
+
+  metricLabel(): string {
+    return this.metric === 'revenue' ? 'rev' : 'ord';
   }
 
   levelLabel(): string {

@@ -26,6 +26,16 @@
 }
 
 
+.metric-toggle {
+  display: inline-flex; gap: 0; border: 1px solid #2a2a3e; border-radius: 8px; overflow: hidden;
+  .metric-btn {
+    background: transparent; border: none; color: #6c6c88;
+    padding: 0.35rem 0.75rem; cursor: pointer; font-size: 0.75rem; font-weight: 600;
+    transition: background 0.15s, color 0.15s;
+    &:hover:not(.active) { background: #2a2a3e40; color: #a0a0b8; }
+    &.active { background: #6c4ab6; color: #fff; }
+  }
+}
 .granular-toggle {
   display: inline-flex; gap: 0; border: 1px solid #2a2a3e; border-radius: 8px; overflow: hidden;
   .toggle-btn {

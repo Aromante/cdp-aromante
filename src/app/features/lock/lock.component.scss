@@ -1,0 +1,75 @@
+.lock-screen {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; background: #13131f;
+  &.shake .lock-card { animation: shake 0.4s ease; }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+
+.lock-card {
+  background: #1e1e2e; border: 1px solid #2a2a3e; border-radius: 16px;
+  padding: 2.5rem 2rem; width: 320px;
+  display: flex; flex-direction: column; align-items: center; gap: 1rem;
+  text-align: center;
+}
+
+.lock-icon { font-size: 2rem; color: #6c4ab6; }
+h2 { margin: 0; font-size: 1.25rem; color: #f0f0f0; font-weight: 700; }
+.lock-hint { margin: 0; font-size: 0.85rem; color: #6c6c88; }
+
+.pin-display {
+  display: flex; gap: 12px; margin: 0.5rem 0;
+  .pin-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid #3a3a52; background: transparent;
+    transition: background 0.15s, border-color 0.15s;
+    &.filled { background: #6c4ab6; border-color: #6c4ab6; }
+  }
+}
+
+.pin-pad {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  width: 100%; max-width: 240px;
+}
+.pin-key {
+  background: #2a2a3e; border: 1px solid #3a3a52; border-radius: 10px;
+  color: #e0e0f0; font-size: 1.25rem; font-weight: 600;
+  padding: 0.75rem; cursor: pointer;
+  transition: background 0.15s;
+  &:hover:not(:disabled) { background: #3a3a52; }
+  &:active:not(:disabled) { background: #6c4ab640; }
+  &.empty { visibility: hidden; }
+  &:disabled { visibility: hidden; }
+}
+
+.pin-submit {
+  background: #6c4ab6; border: none; border-radius: 10px; color: #fff;
+  font-size: 0.9rem; font-weight: 600; padding: 0.6rem 2rem;
+  cursor: pointer; transition: background 0.15s;
+  &:hover { background: #7c5ac6; }
+}
+
+.pass-form {
+  display: flex; flex-direction: column; gap: 0.75rem; width: 100%;
+}
+.pass-input {
+  background: #2a2a3e; border: 1px solid #3a3a52; border-radius: 10px;
+  color: #e0e0f0; font-size: 1rem; padding: 0.75rem 1rem;
+  outline: none; text-align: center;
+  &:focus { border-color: #6c4ab6; }
+  &::placeholder { color: #6c6c88; }
+}
+.pass-btn {
+  background: #6c4ab6; border: none; border-radius: 10px; color: #fff;
+  font-size: 0.9rem; font-weight: 600; padding: 0.65rem;
+  cursor: pointer; transition: background 0.15s;
+  &:hover { background: #7c5ac6; }
+}
+
+.lock-error {
+  margin: 0; font-size: 0.8rem; color: #f87171; font-weight: 600;
+}

@@ -23,7 +23,10 @@
         <span class="grid-sub">Recency × Frequency+Monetary — {{ totalCustomers | number }} clientes · {{ fmt(totalRevenue) }} revenue</span>
       </div>
       <div class="grid-header-right">
-
+        <div class="metric-toggle">
+          <button class="metric-btn" [class.active]="metric === 'revenue'" (click)="metric = 'revenue'">Revenue</button>
+          <button class="metric-btn" [class.active]="metric === 'orders'" (click)="metric = 'orders'">Ordenes</button>
+        </div>
         <div class="granular-toggle">
           <button class="toggle-btn" [disabled]="level >= 2" (click)="setLevel(level + 1)" title="Menos detalle">−</button>
           <button class="toggle-btn" [disabled]="level <= 0" (click)="setLevel(level - 1)" title="Mas detalle">+</button>
@@ -52,7 +55,7 @@
               <div class="cell-customers">{{ cellCustomers(r, fm) | number }}</div>
               <div class="cell-pct-row">
                 <span class="cell-pct">{{ cellPct(r, fm) }}%</span>
-                <span class="cell-rev-pct">{{ cellRevPct(r, fm) }}% rev</span>
+                <span class="cell-rev-pct">{{ cellMetricPct(r, fm) }}% {{ metricLabel() }}</span>
               </div>
 
               <div class="cell-tooltip" *ngIf="hoveredCell?.r === r && hoveredCell?.fm === fm">
@@ -137,7 +140,7 @@
               <div class="cell-customers">{{ t.customers | number }}</div>
               <div class="cell-pct-row">
                 <span class="cell-pct">{{ t.pct }}%</span>
-                <span class="cell-rev-pct">{{ macroRevPct(g.id) }}% rev</span>
+                <span class="cell-rev-pct">{{ macroMetricPct(g.id) }}% {{ metricLabel() }}</span>
               </div>
             </ng-container>
 
