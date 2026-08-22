@@ -1,4 +1,4 @@
-<div class="app-shell">
+<div class="app-shell" *ngIf="!isLockScreen">
   <nav class="sidebar">
     <div class="sidebar-brand">
       <span class="brand-icon">◆</span>
@@ -27,3 +27,5 @@
     <router-outlet />
   </main>
 </div>
+
+<router-outlet *ngIf="isLockScreen" />
